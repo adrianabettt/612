@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title> Decomposição</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; overflow: hidden; }
+        .card { width: 620px; background: white; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border: 2px solid #3498db; overflow: hidden; position: relative; }
+        .header { background: #3498db; color: white; padding: 12px; text-align: center; font-weight: bold; font-size: 1.1em; }
+        .content { padding: 25px; text-align: center; }
+        
+        .instrucao { font-weight: bold; color: #34495e; margin-bottom: 20px; font-size: 1.1em; }
+        .area-opcoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 20px; min-height: 60px; }
+        
+        .bloco { background: #ffffff; color: #2c3e50; padding: 12px 18px; border-radius: 8px; cursor: pointer; font-size: 0.95em; transition: 0.2s; border: 2px solid #3498db; font-weight: bold; box-shadow: 2px 2px 5px rgba(0,0,0,0.05); }
+        .bloco:hover { background: #e1f5fe; transform: translateY(-2px); }
+        .bloco.selecionado { opacity: 0.3; pointer-events: none; background: #bdc3c7; border-color: #95a5a6; }
+
+        .visor-sequencia { background: #f8f9fa; border: 2px dashed #3498db; padding: 15px; border-radius: 10px; min-height: 35px; margin-bottom: 20px; color: #2980b9; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+        
+        /* Modais Coloridos */
+        .modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 10; color: white; text-align: center; padding: 20px; box-sizing: border-box; }
+        .modal h2 { font-size: 2.5em; margin: 0; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); }
+        .btn-modal { margin-top: 25px; padding: 12px 35px; border: none; border-radius: 25px; cursor: pointer; font-weight: bold; background: white; color: #333; font-size: 1em; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+
+        .footer { background: #f1f1f1; padding: 8px; font-size: 0.75em; color: #7f8c8d; text-align: center; border-top: 1px solid #ddd; }
+        .nota-final { font-size: 2.5em; font-weight: bold; color: #2c3e50; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="header">Decomposição: dividir um problema grande em partes menores.</div>
+    
+    <div id="game-content" class="content">
+        <div id="fase-txt" class="instrucao">Iniciando Desafio...</div>
+        
+        <div id="opcoes" class="area-opcoes"></div>
+
+        <div class="visor-sequencia">
+            <span id="display-ordem">Selecione os passos acima</span>
+        </div>
+
+        <button onclick="verificar()" style="padding: 12px 30px; background: #27ae60; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1em;">Validar Automação</button>
+        <button onclick="resetarTentativa()" style="margin-left: 10px; padding: 12px; background: #95a5a6; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">Limpar</button>
+    </div>
+
+    <div id="feedback-modal" class="modal">
+        <h2 id="modal-titulo"></h2>
+        <p id="modal-msg" style="font-size: 1.2em; margin-top: 10px;"></p>
+        <button id="modal-btn" class="btn-modal" onclick="proxima()">Continuar</button>
+    </div>
+
+    <div class="footer">Disciplina: Informática - Profª Adriana Bett Terebinto</div>
+</div>
+
+<script>
+    const fases = [
+        { t: "Desafio 1: Automatizar o Suco 🍎", p: ["Pegar fruta e água", "Bater no liquidificador", "Adoçar e servir"], c: ["Pegar fruta e água", "Bater no liquidificador", "Adoçar e servir"] },
+        { t: "Desafio 2: Lavar Roupa 🧺", p: ["Colocar sabão e roupa", "Escolher o ciclo", "Estender no varal"], c: ["Colocar sabão e roupa", "Escolher o ciclo", "Estender no varal"] },
+        { t: "Desafio 3: Média Escolar 💻", p: ["Pedir as notas", "Somar e dividir", "Mostrar resultado"], c: ["Pedir as notas", "Somar e dividir", "Mostrar resultado"] }
+    ];
+
+    let atual = 0;
+    let escolhidos = [];
+    let acertosTotal = 0;
+
+    // Função de embaralhar (Fisher-Yates)
+    function embaralhar(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function iniciar() {
+        if (atual < fases.length) {
+            const f = fases[atual];
+            document.getElementById('fase-txt').innerText = f.t;
+            document.getElementById('display-ordem').innerText = "Selecione a ordem lógica";
+            escolhidos = [];
+            
+            const area = document.getElementById('opcoes');
+            area.innerHTML = "";
+            
+            // Embaralha as opções desta fase específica
+            let misturados = embaralhar([...f.p]);
+            
+            misturados.forEach(item => {
+                const btn = document.createElement('div');
+                btn.className = 'bloco';
+                btn.innerText = item;
+                btn.onclick = () => {
+                    if(!btn.classList.contains('selecionado')) {
+                        btn.classList.add('selecionado');
+                        escolhidos.push(item);
+                        document.getElementById('display-ordem').innerText = escolhidos.join(" ➔ ");
+                    }
+                };
+                area.appendChild(btn);
+            });
+        } else {
+            mostrarNota();
+        }
+    }
+
+    function resetarTentativa() {
+        escolhidos = [];
+        document.getElementById('display-ordem').innerText = "Selecione a ordem lógica";
+        const blocos = document.querySelectorAll('.bloco');
+        blocos.forEach(b => b.classList.remove('selecionado'));
+    }
+
+    function verificar() {
+        const f = fases[atual];
+        if (escolhidos.length < f.c.length) {
+            alert("⚠️ Selecione todos os passos antes de validar!");
+            return;
+        }
+
+        const modal = document.getElementById('feedback-modal');
+        const tit = document.getElementById('modal-titulo');
+        const msg = document.getElementById('modal-msg');
+
+        if (JSON.stringify(escolhidos) === JSON.stringify(f.c)) {
+            acertosTotal++;
+            tit.innerText = "CORRETO!";
+            msg.innerText = "A sequência lógica está perfeita!";
+            modal.style.background = "#27ae60"; // Verde
+        } else {
+            tit.innerText = "ERRO LÓGICO!";
+            msg.innerText = "A automação falhou. Tente pensar na ordem dos passos.";
+            modal.style.background = "#e74c3c"; // Vermelho
+        }
+        modal.style.display = "flex";
+    }
+
+    function proxima() {
+        document.getElementById('feedback-modal').style.display = "none";
+        atual++;
+        iniciar();
+    }
+
+    function mostrarNota() {
+        const area = document.getElementById('game-content');
+        let nota = (acertosTotal / fases.length) * 10;
+        
+        area.innerHTML = `
+            <div class="nota-final">Nota: ${nota.toFixed(1)}</div>
+            <p style="font-size: 1.2em; color: #34495e;">${nota >= 6 ? "<b>Excelente!</b> Você entende como o computador automatiza tarefas." : "<b>Quase lá!</b> Revise a ordem lógica e tente novamente."}</p>
+            <button onclick="location.reload()" style="margin-top: 20px; padding:12px 25px; cursor:pointer; background:#3498db; color:white; border:none; border-radius:8px; font-weight:bold;">Reiniciar Atividade</button>
+        `;
+    }
+
+    iniciar();
+</script>
+
+</body>
+</html>
